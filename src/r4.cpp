@@ -3,6 +3,7 @@
 #include <iostream>
 #include <xcb/xcb.h>
 #include <xcb/xproto.h>
+#include <xcb/xcb_cursor.h>
 
 #include "layout/layout.h"
 
@@ -58,6 +59,16 @@ void WM::handle_unmap_notify(xcb_generic_event_t *event) {
     remove_window_and_tile(ev->window);
 }
 
+void WM::handle_enter_notify(xcb_generic_event_t *event) {
+    const auto* ev = reinterpret_cast<xcb_enter_notify_event_t*>(event);
+    xcb_set_input_focus(conn, XCB_INPUT_FOCUS_POINTER_ROOT, ev->event, ev->time);
+}
+
+void WM::handle_motion_notify(xcb_generic_event_t *event) {
+    const auto* ev = reinterpret_cast<xcb_motion_notify_event_t*>(event);
+    xcb_set_input_focus(conn, XCB_INPUT_FOCUS_POINTER_ROOT, ev->event, ev->time);
+}
+
 void WM::init() {
     conn = xcb_connect(nullptr, nullptr);
 
@@ -71,8 +82,24 @@ void WM::init() {
     screen_w = screen->width_in_pixels;
     screen_h = screen->height_in_pixels;
 
+    xcb_cursor_context_t* cursor_context = nullptr;
+
+    if (xcb_cursor_context_new(conn, screen, &cursor_context) >= 0) {
+        xcb_cursor_t cursor = xcb_cursor_load_cursor(cursor_context, "left_ptr");
+
+        if (cursor != XCB_CURSOR_NONE) {
+            uint32_t values[] = { cursor };
+            xcb_change_window_attributes(conn, screen->root, XCB_CW_CURSOR, values);
+
+            xcb_free_cursor(conn, cursor);
+        }
+
+        xcb_cursor_context_free(cursor_context);
+    }
+
     constexpr uint32_t values[] = {
-        XCB_EVENT_MASK_SUBSTRUCTURE_REDIRECT | XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY
+        XCB_EVENT_MASK_SUBSTRUCTURE_REDIRECT | XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY |
+        XCB_EVENT_MASK_ENTER_WINDOW
     };
 
     const xcb_void_cookie_t cookie = xcb_change_window_attributes_checked(
@@ -106,6 +133,12 @@ void WM::run() {
                 break;
             case XCB_UNMAP_NOTIFY:
                 handle_unmap_notify(event);
+                break;
+            case XCB_ENTER_NOTIFY:
+                handle_enter_notify(event);
+                break;
+            case XCB_MOTION_NOTIFY:
+                handle_motion_notify(event);
                 break;
             default: break;
         }

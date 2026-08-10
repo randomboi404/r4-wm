@@ -8,7 +8,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(XCB REQUIRED xcb xcb-ewmh xcb-icccm xcb-keysyms)
+pkg_check_modules(XCB REQUIRED xcb xcb-cursor xcb-ewmh xcb-icccm xcb-keysyms)
 
 add_executable(r4-wm
         src/window/window.cpp
