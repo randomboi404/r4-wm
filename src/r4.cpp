@@ -4,13 +4,35 @@
 #include <xcb/xcb.h>
 #include <xcb/xproto.h>
 
+#include "layout/layout.h"
+
+void WM::tile_windows() {
+    if (windows.empty()) return;
+
+    const size_t s = windows.size();
+    WindowRect* rect = tile(s, screen_w, screen_h);
+
+    if (rect == nullptr) return;
+
+    for (size_t i = 0; i < s; i++) {
+        windows[i].pos_x = rect[i].pos_x;
+        windows[i].pos_y = rect[i].pos_y;
+        windows[i].width = rect[i].width;
+        windows[i].height = rect[i].height;
+
+        windows[i].apply_geometry(conn);
+    }
+
+    std::free(rect);
+}
+
 void WM::remove_window_and_tile(xcb_window_t id) {
-    size_t erased = std::erase_if(windows, [id](const Window& w) {
+    const size_t erased = std::erase_if(windows, [id](const Window& w) {
         return w.id == id;
     });
 
     if (!erased) return;
-    // tile();
+    tile_windows();
 }
 
 void WM::handle_map_request(xcb_generic_event_t *event) {
@@ -23,7 +45,7 @@ void WM::handle_map_request(xcb_generic_event_t *event) {
     window.init(conn);
     windows.push_back(window);
 
-    // tile();
+    tile_windows();
 }
 
 void WM::handle_destroy_notify(xcb_generic_event_t *event) {
@@ -49,7 +71,7 @@ void WM::init() {
     screen_w = screen->width_in_pixels;
     screen_h = screen->height_in_pixels;
 
-    uint32_t values[] = {
+    constexpr uint32_t values[] = {
         XCB_EVENT_MASK_SUBSTRUCTURE_REDIRECT | XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY
     };
 

@@ -11,4 +11,5 @@ struct Window {
     uint32_t height;
 
     void init(xcb_connection_t* conn);
+    void apply_geometry(xcb_connection_t *conn);
 };

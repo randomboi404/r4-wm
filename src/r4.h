@@ -19,6 +19,7 @@ struct WM {
     void handle_unmap_notify(xcb_generic_event_t *event);
 
     void remove_window_and_tile(xcb_window_t id);
+    void tile_windows();
 
     void init();
     void run();
