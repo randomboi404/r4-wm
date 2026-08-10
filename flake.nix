@@ -20,6 +20,7 @@
           xcbutilkeysyms
           xcbutilimage
           xcbutilcursor
+          xorg-server
         ];
       };
     };

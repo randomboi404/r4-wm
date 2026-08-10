@@ -19,3 +19,11 @@ target_sources(r4-wm
 
 target_include_directories(r4-wm PRIVATE ${XCB_INCLUDE_DIRS})
 target_link_libraries(r4-wm PRIVATE ${XCB_LIBRARIES})
+
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/run-xephyr.sh
+        ${CMAKE_CURRENT_BINARY_DIR}/run-xephyr.sh @ONLY)
+
+add_custom_target(run-xephyr
+        COMMAND bash ${CMAKE_CURRENT_BINARY_DIR}/run-xephyr.sh $<TARGET_FILE:r4-wm>
+        DEPENDS r4-wm
+)
