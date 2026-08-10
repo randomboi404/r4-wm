@@ -2,6 +2,39 @@
 
 #include <iostream>
 #include <xcb/xcb.h>
+#include <xcb/xproto.h>
+
+void WM::remove_window_and_tile(xcb_window_t id) {
+    size_t erased = std::erase_if(windows, [id](const Window& w) {
+        return w.id == id;
+    });
+
+    if (!erased) return;
+    // tile();
+}
+
+void WM::handle_map_request(xcb_generic_event_t *event) {
+    const auto* ev = reinterpret_cast<xcb_map_request_event_t*>(event);
+
+    Window window{
+        ev->window,
+    };
+
+    window.init(conn);
+    windows.push_back(window);
+
+    // tile();
+}
+
+void WM::handle_destroy_notify(xcb_generic_event_t *event) {
+    const auto* ev = reinterpret_cast<xcb_destroy_notify_event_t*>(event);
+    remove_window_and_tile(ev->window);
+}
+
+void WM::handle_unmap_notify(xcb_generic_event_t *event) {
+    const auto* ev = reinterpret_cast<xcb_unmap_notify_event_t*>(event);
+    remove_window_and_tile(ev->window);
+}
 
 void WM::init() {
     conn = xcb_connect(nullptr, nullptr);
@@ -42,15 +75,18 @@ void WM::run() {
         // Strip the high bit which is used for X11 extension event flags
         uint8_t event_type = event->response_type & ~0x80;
 
-        if (event_type != XCB_MAP_REQUEST) {
-            std::free(event);
-            continue;
+        switch (event_type) {
+            case XCB_MAP_REQUEST:
+                handle_map_request(event);
+                break;
+            case XCB_DESTROY_NOTIFY:
+                handle_destroy_notify(event);
+                break;
+            case XCB_UNMAP_NOTIFY:
+                handle_unmap_notify(event);
+                break;
+            default: break;
         }
-
-        const auto* req = reinterpret_cast<xcb_map_request_event_t*>(event);
-
-        xcb_map_window(conn, req->window);
-        xcb_set_input_focus(conn, XCB_INPUT_FOCUS_POINTER_ROOT, req->window, XCB_CURRENT_TIME);
 
         xcb_flush(conn);
         std::free(event);

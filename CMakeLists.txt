@@ -10,7 +10,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(XCB REQUIRED xcb xcb-ewmh xcb-icccm xcb-keysyms)
 
-add_executable(r4-wm)
+add_executable(r4-wm
+        src/window/window.cpp
+        src/window/window.h
+        src/layout/layout.c
+        src/layout/layout.h)
 
 target_sources(r4-wm
         PRIVATE
