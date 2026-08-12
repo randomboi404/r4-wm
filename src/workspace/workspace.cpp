@@ -37,7 +37,7 @@ void Workspace::tile_windows(xcb_connection_t* conn, const uint16_t screen_w, co
     if (windows.empty()) return;
 
     const size_t s = windows.size();
-    WindowRect* rect = tile(s, screen_w, screen_h);
+    WindowRect* rect = tile(s, GAPS_OUTER, GAPS_INNER, screen_w, screen_h);
 
     if (rect == nullptr) return;
 
