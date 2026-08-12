@@ -29,6 +29,9 @@ size_t Workspace::remove_window_and_tile(xcb_connection_t* conn, const xcb_windo
 
     if (erased > 0) {
         tile_windows(conn, screen_w, screen_h);
+        if (!windows.empty()) {
+            windows.back().grab_focus(conn);
+        }
     }
     return erased;
 }
