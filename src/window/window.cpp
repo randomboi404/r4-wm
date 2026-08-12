@@ -12,7 +12,7 @@ void Window::init(xcb_connection_t *conn) {
         values
     );
 
-    xcb_map_window(conn, id);
+    show(conn);
     xcb_set_input_focus(conn, XCB_INPUT_FOCUS_POINTER_ROOT, id, XCB_CURRENT_TIME);
 }
 
@@ -31,6 +31,16 @@ void Window::apply_geometry(xcb_connection_t* conn) {
         XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT,
         values
     );
+}
 
+void Window::grab_focus(xcb_connection_t *conn) {
+    xcb_set_input_focus(conn, XCB_INPUT_FOCUS_POINTER_ROOT, id, XCB_CURRENT_TIME);
+}
+
+void Window::show(xcb_connection_t *conn) {
     xcb_map_window(conn, id);
+}
+
+void Window::hide(xcb_connection_t *conn) {
+    xcb_unmap_window(conn, id);
 }

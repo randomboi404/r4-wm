@@ -1,62 +1,104 @@
 #include "r4.h"
+#include "layout/layout.h"
 
 #include <iostream>
 #include <xcb/xcb.h>
 #include <xcb/xproto.h>
 #include <xcb/xcb_cursor.h>
 
-#include "layout/layout.h"
-
-void WM::tile_windows() {
-    if (windows.empty()) return;
-
-    const size_t s = windows.size();
-    WindowRect* rect = tile(s, screen_w, screen_h);
-
-    if (rect == nullptr) return;
-
-    for (size_t i = 0; i < s; i++) {
-        windows[i].pos_x = rect[i].pos_x;
-        windows[i].pos_y = rect[i].pos_y;
-        windows[i].width = rect[i].width;
-        windows[i].height = rect[i].height;
-
-        windows[i].apply_geometry(conn);
+void WM::switch_workspace(const size_t workspaceId) {
+    if (current_workspace == workspaceId) {
+        return switch_to_previous_workspace();
     }
 
-    std::free(rect);
+    previous_workspace = current_workspace;
+    current_workspace = workspaceId;
+
+    workspaces[previous_workspace].hide(conn);
+    workspaces[current_workspace].show(conn, screen_w, screen_h);
 }
 
-void WM::remove_window_and_tile(xcb_window_t id) {
-    const size_t erased = std::erase_if(windows, [id](const Window& w) {
-        return w.id == id;
-    });
+void WM::switch_to_previous_workspace() {
+    std::swap(current_workspace, previous_workspace);
 
-    if (!erased) return;
-    tile_windows();
+    workspaces[previous_workspace].hide(conn);
+    workspaces[current_workspace].show(conn, screen_w, screen_h);
+}
+
+int16_t WM::find_workspace_by_window(const xcb_window_t window_id) {
+    for (size_t i = 0; i < workspaces.size(); i++) {
+        const Workspace& workspace = workspaces[i];
+
+        for (auto const& window : workspace.windows) {
+            if (window.id != window_id) continue;
+            return i;
+        }
+    }
+
+    return -1;
 }
 
 void WM::handle_map_request(xcb_generic_event_t *event) {
     const auto* ev = reinterpret_cast<xcb_map_request_event_t*>(event);
+
+    const xcb_window_t window_id = ev->window;
+    const int16_t workspace_id = find_workspace_by_window(window_id);
+
+    // Check if the window already exist
+    if (workspace_id != -1) {
+        Workspace& workspace = workspaces[workspace_id];
+
+        const size_t window_idx = workspace.find_window(window_id);
+        if (window_idx >= workspace.windows.size()) return;
+
+        Window& window = workspace.windows[window_idx];
+
+        window.is_hidden = false;
+        window.show(conn);
+        workspace.tile_windows(conn, screen_w, screen_h);
+
+        return;
+    }
+
+    // Create a new window if it doesn't exist
 
     Window window{
         ev->window,
     };
 
     window.init(conn);
-    windows.push_back(window);
 
-    tile_windows();
+    workspaces[current_workspace].add_window(window);
+    workspaces[current_workspace].tile_windows(conn, screen_w, screen_h);
 }
 
 void WM::handle_destroy_notify(xcb_generic_event_t *event) {
     const auto* ev = reinterpret_cast<xcb_destroy_notify_event_t*>(event);
-    remove_window_and_tile(ev->window);
+
+    const xcb_window_t window_id = ev->window;
+    const size_t workspace_id = find_workspace_by_window(window_id);
+
+    if (workspace_id == -1) return;
+    workspaces[workspace_id].remove_window_and_tile(conn, window_id, screen_w, screen_h);
 }
 
 void WM::handle_unmap_notify(xcb_generic_event_t *event) {
     const auto* ev = reinterpret_cast<xcb_unmap_notify_event_t*>(event);
-    remove_window_and_tile(ev->window);
+
+    const xcb_window_t window_id = ev->window;
+    const size_t workspace_id = find_workspace_by_window(window_id);
+
+    if (workspace_id == -1) return;
+
+    Workspace& workspace = workspaces[workspace_id];
+
+    const size_t window_idx = workspace.find_window(window_id);
+    if (window_idx >= workspace.windows.size()) return;
+
+    const bool can_destroy = !workspace.windows[window_idx].is_hidden;
+    if (!can_destroy) return;
+
+    workspace.remove_window_and_tile(conn, ev->window, screen_w, screen_h);
 }
 
 void WM::handle_enter_notify(xcb_generic_event_t *event) {
@@ -88,7 +130,7 @@ void WM::init() {
         xcb_cursor_t cursor = xcb_cursor_load_cursor(cursor_context, "left_ptr");
 
         if (cursor != XCB_CURSOR_NONE) {
-            uint32_t values[] = { cursor };
+            const uint32_t values[] = { cursor };
             xcb_change_window_attributes(conn, screen->root, XCB_CW_CURSOR, values);
 
             xcb_free_cursor(conn, cursor);

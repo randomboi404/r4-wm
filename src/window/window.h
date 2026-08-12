@@ -10,6 +10,11 @@ struct Window {
     uint32_t width;
     uint32_t height;
 
+    bool is_hidden = false;
+
     void init(xcb_connection_t* conn);
     void apply_geometry(xcb_connection_t *conn);
+    void grab_focus(xcb_connection_t* conn);
+    void show(xcb_connection_t* conn);
+    void hide(xcb_connection_t* conn);
 };

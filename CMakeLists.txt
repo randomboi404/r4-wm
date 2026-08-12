@@ -14,7 +14,9 @@ add_executable(r4-wm
         src/window/window.cpp
         src/window/window.h
         src/layout/layout.c
-        src/layout/layout.h)
+        src/layout/layout.h
+        src/workspace/workspace.cpp
+        src/workspace/workspace.h)
 
 target_sources(r4-wm
         PRIVATE
