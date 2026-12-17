@@ -48,14 +48,16 @@ void WM::handle_map_request(xcb_generic_event_t *event) {
     if (workspace_id != -1) {
         Workspace& workspace = workspaces[workspace_id];
 
+        if (workspace_id != current_workspace) {
+            switch_workspace(workspace_id);
+            return;
+        }
+
         const size_t window_idx = workspace.find_window(window_id);
         if (window_idx >= workspace.windows.size()) return;
 
-        Window& window = workspace.windows[window_idx];
-
-        window.is_hidden = false;
-        window.show(conn);
-        workspace.tile_windows(conn, screen_w, screen_h);
+        workspace.windows[window_idx].show(conn);
+        workspace.windows[window_idx].grab_focus(conn);
 
         return;
     }
