@@ -1,0 +1,28 @@
+#include "../r4.h"
+#include "keybinds.h"
+#include <unistd.h>
+#include <vector>
+
+xcb_keycode_t *xcb_get_keycodes(xcb_connection_t* conn, xcb_keysym_t keysym) {
+    xcb_key_symbols_t *keysyms = xcb_key_symbols_alloc(conn);
+    xcb_keycode_t *keycode;
+    keycode = (!(keysyms) ? nullptr : xcb_key_symbols_get_keycode(keysyms, keysym));
+    xcb_key_symbols_free(keysyms);
+    return keycode;
+}
+
+void spawn(WM& _, std::vector<std::string> &cmd) {
+    if (cmd.empty()) return;
+
+    std::vector<char*> argv;
+
+    for (auto& arg : cmd) {
+        argv.push_back(const_cast<char*>(arg.c_str()));
+    }
+    argv.push_back(nullptr);
+
+    int id = fork();
+    if (!id) {
+        execvp(argv.front(), argv.data());
+    }
+}

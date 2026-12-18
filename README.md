@@ -9,7 +9,7 @@ nix develop
 - [x] Basic WM which connects to X server, open windows and manage its event loop
 - [x] Multiple workspaces
 - [x] Master stack tiling layout
-- [ ] Static keybinds
+- [x] Static keybinds
 - [ ] QoL such as full screen request support and misc
 - [ ] ICCCM / EWMH hints
 - [ ] Floating windows support

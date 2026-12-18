@@ -1,5 +1,6 @@
 #include "r4.h"
 #include "layout/layout.h"
+#include "keybinds/keybinds.h"
 
 #include <iostream>
 #include <xcb/xcb.h>
@@ -113,6 +114,19 @@ void WM::handle_motion_notify(xcb_generic_event_t *event) {
     xcb_set_input_focus(conn, XCB_INPUT_FOCUS_POINTER_ROOT, ev->event, ev->time);
 }
 
+void WM::handle_key_press(xcb_generic_event_t *event) {
+    const auto* ev = reinterpret_cast<xcb_key_press_event_t*>(event);
+
+    const auto mod = ev->state & ~(XCB_MOD_MASK_LOCK | XCB_MOD_MASK_2);
+    const xcb_keysym_t keysym = xcb_key_symbols_get_keysym(syms, ev->detail, 0);
+
+    for (auto& key : keys) {
+        if (key.mod != mod) continue;
+        if (key.keysym != keysym) continue;
+        if (key.callback_fn) key.callback_fn(*this, key.cmd);
+    }
+}
+
 void WM::init() {
     conn = xcb_connect(nullptr, nullptr);
 
@@ -140,6 +154,34 @@ void WM::init() {
 
         xcb_cursor_context_free(cursor_context);
     }
+
+    // Setup keyboard
+
+    // Allocate key symbols
+    syms = xcb_key_symbols_alloc(conn);
+
+    // Clears stale key grabs on root
+    xcb_ungrab_key(conn, XCB_GRAB_ANY, screen->root, XCB_MOD_MASK_ANY);
+
+    for (const auto& key : keys) {
+        xcb_keycode_t* keycode = xcb_get_keycodes(conn, key.keysym);
+        if (keycode) {
+            for (const auto& lock : LOCK_MASKS) {
+                xcb_grab_key(
+                    conn,
+                    1,
+                    screen->root,
+                    key.mod | lock,
+                    *keycode,
+                    XCB_GRAB_MODE_ASYNC,
+                    XCB_GRAB_MODE_ASYNC
+                    );
+            }
+        }
+        std::free(keycode);
+    }
+
+    xcb_flush(conn);
 
     constexpr uint32_t values[] = {
         XCB_EVENT_MASK_SUBSTRUCTURE_REDIRECT | XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY |
@@ -184,6 +226,9 @@ void WM::run() {
             case XCB_MOTION_NOTIFY:
                 handle_motion_notify(event);
                 break;
+            case XCB_KEY_PRESS:
+                handle_key_press(event);
+                break;
             default: break;
         }
 
@@ -194,6 +239,7 @@ void WM::run() {
 
 WM::~WM() {
     if (!conn) return;
+    xcb_key_symbols_free(syms);
     xcb_disconnect(conn);
 }
 

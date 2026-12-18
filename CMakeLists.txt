@@ -16,12 +16,17 @@ add_executable(r4-wm
         src/layout/layout.c
         src/layout/layout.h
         src/workspace/workspace.cpp
-        src/workspace/workspace.h)
+        src/workspace/workspace.h
+        src/keybinds/keybinds.cpp
+        src/keybinds/keybinds.h)
 
 target_sources(r4-wm
         PRIVATE
         src/r4.cpp
 )
+
+find_path(X11_KEYSYMDEF_DIR X11/keysymdef.h REQUIRED)
+target_include_directories(r4-wm PRIVATE ${X11_KEYSYMDEF_DIR})
 
 target_include_directories(r4-wm PRIVATE ${XCB_INCLUDE_DIRS})
 target_link_libraries(r4-wm PRIVATE ${XCB_LIBRARIES})
