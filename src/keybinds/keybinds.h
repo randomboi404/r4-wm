@@ -37,13 +37,18 @@ inline std::array<uint16_t, 4> LOCK_MASKS = {
     XCB_MOD_MASK_LOCK | XCB_MOD_MASK_2
 };
 
-using CallbackFn = void(*)(WM&, std::vector<std::string>&);
+union CallbackFnArg {
+    size_t i;
+    void* v;
+};
+
+using CallbackFn = void(*)(WM&, CallbackFnArg);
 
 struct Key {
     unsigned int mod;
     xcb_keysym_t keysym;
     CallbackFn callback_fn = nullptr;
-    std::vector<std::string>& cmd;
+    CallbackFnArg args;
 };
 
 // Some static commands
@@ -51,9 +56,24 @@ inline std::vector<std::string> termcmd = {"kitty"};
 inline std::vector<std::string> browsercmd = {"librewolf"};
 
 xcb_keycode_t *xcb_get_keycodes(xcb_connection_t* conn, xcb_keysym_t keysym);
-void spawn(WM&, std::vector<std::string>& cmd);
+void spawn(WM&, CallbackFnArg);
+void switch_workspace(WM&, CallbackFnArg);
+void switch_to_previous_workspace(WM&, CallbackFnArg);
 
 inline std::vector<Key> keys = {
-    { MODA, XK_Return, spawn, termcmd },
-    { MODA, XK_b, spawn, browsercmd }
+    { MODA, XK_Return, spawn, { .v = &termcmd } },
+    { MODA, XK_b, spawn, { .v = &browsercmd } },
+
+    {MODA, XK_1, switch_workspace, { .i = 0 }},
+    {MODA, XK_2, switch_workspace, { .i = 1 }},
+    {MODA, XK_3, switch_workspace, { .i = 2 }},
+    {MODA, XK_4, switch_workspace, { .i = 3 }},
+    {MODA, XK_5, switch_workspace, { .i = 4 }},
+    {MODA, XK_6, switch_workspace, { .i = 5 }},
+    {MODA, XK_7, switch_workspace, { .i = 6 }},
+    {MODA, XK_8, switch_workspace, { .i = 6 }},
+    {MODA, XK_9, switch_workspace, { .i = 8 }},
+    {MODA, XK_0, switch_workspace, { .i = 9 }},
+
+    {MODA, XK_Tab, switch_to_previous_workspace, {}}
 };

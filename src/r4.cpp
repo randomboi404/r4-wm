@@ -20,6 +20,7 @@ void WM::switch_workspace(const size_t workspaceId) {
 }
 
 void WM::switch_to_previous_workspace() {
+    if (current_workspace == previous_workspace) return;
     std::swap(current_workspace, previous_workspace);
 
     workspaces[previous_workspace].hide(conn);
@@ -123,7 +124,7 @@ void WM::handle_key_press(xcb_generic_event_t *event) {
     for (auto& key : keys) {
         if (key.mod != mod) continue;
         if (key.keysym != keysym) continue;
-        if (key.callback_fn) key.callback_fn(*this, key.cmd);
+        if (key.callback_fn) key.callback_fn(*this, key.args);
     }
 }
 

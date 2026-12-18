@@ -11,7 +11,8 @@ xcb_keycode_t *xcb_get_keycodes(xcb_connection_t* conn, xcb_keysym_t keysym) {
     return keycode;
 }
 
-void spawn(WM& _, std::vector<std::string> &cmd) {
+void spawn(WM& _, const CallbackFnArg args) {
+    const auto cmd = *static_cast<std::vector<std::string>*>(args.v);
     if (cmd.empty()) return;
 
     std::vector<char*> argv;
@@ -25,4 +26,13 @@ void spawn(WM& _, std::vector<std::string> &cmd) {
     if (!id) {
         execvp(argv.front(), argv.data());
     }
+}
+
+void switch_workspace(WM& wm, const CallbackFnArg args) {
+    int workspaceId = args.i;
+    wm.switch_workspace(workspaceId);
+}
+
+void switch_to_previous_workspace(WM& wm, CallbackFnArg _) {
+    wm.switch_to_previous_workspace();
 }
