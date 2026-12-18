@@ -3,8 +3,35 @@
 
 #include <cstdlib>
 
-void Workspace::add_window(const Window &window) {
+void Workspace::set_focus(xcb_connection_t *conn, const xcb_window_t window_id) {
+    const size_t window_idx = find_window(window_id);
+    if (window_idx >= windows.size()) return;
+    std::erase(focus_history, window_id);
+    focus_history.push_back(window_id);
+    windows[window_idx].grab_focus(conn);
+}
+
+void Workspace::add_window_and_tile(xcb_connection_t* conn, const Window &window, const uint16_t screen_w, uint16_t screen_h) {
     windows.push_back(window);
+    tile_windows(conn, screen_w, screen_h);
+    set_focus(conn, window.id);
+}
+
+void Workspace::kill_window(xcb_connection_t* conn, const xcb_window_t window_id, const uint16_t screen_w, const uint16_t screen_h) {
+    Window window = windows[find_window(window_id)];
+    window.die(conn);
+    remove_window_and_tile(conn, window_id, screen_w, screen_h);
+}
+
+void Workspace::kill_focused_window(xcb_connection_t *conn, uint16_t screen_w, uint16_t screen_h) {
+    if (focus_history.empty()) return;
+    kill_window(conn, focus_history.back(), screen_w, screen_h);
+}
+
+void Workspace::switch_to_previous_window(xcb_connection_t *conn) {
+    const size_t history_size = focus_history.size();
+    if (history_size < 2) return;
+    set_focus(conn, focus_history[history_size-2]);
 }
 
 size_t Workspace::find_window(const xcb_window_t window_id) {
@@ -29,9 +56,11 @@ size_t Workspace::remove_window_and_tile(xcb_connection_t* conn, const xcb_windo
 
     if (erased > 0) {
         tile_windows(conn, screen_w, screen_h);
-        if (!windows.empty()) {
-            windows.back().grab_focus(conn);
-        }
+
+        const bool had_focus = !focus_history.empty() && focus_history.back() == window_id;
+        std::erase(focus_history, window_id);
+
+        if (had_focus && !focus_history.empty()) set_focus(conn, focus_history.back());
     }
     return erased;
 }
@@ -64,7 +93,7 @@ void Workspace::show(xcb_connection_t *conn, const uint16_t screen_w, const uint
 
     if (windows.empty()) return;
 
-    windows.front().grab_focus(conn);
+    set_focus(conn, focus_history.back());
     tile_windows(conn, screen_w, screen_h);
 }
 

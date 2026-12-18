@@ -59,6 +59,8 @@ xcb_keycode_t *xcb_get_keycodes(xcb_connection_t* conn, xcb_keysym_t keysym);
 void spawn(WM&, CallbackFnArg);
 void switch_workspace(WM&, CallbackFnArg);
 void switch_to_previous_workspace(WM&, CallbackFnArg);
+void kill_focused_window(WM&, CallbackFnArg);
+void switch_to_previous_window(WM&, CallbackFnArg);
 
 inline std::vector<Key> keys = {
     { MODA, XK_Return, spawn, { .v = &termcmd } },
@@ -75,5 +77,8 @@ inline std::vector<Key> keys = {
     {MODA, XK_9, switch_workspace, { .i = 8 }},
     {MODA, XK_0, switch_workspace, { .i = 9 }},
 
-    {MODA, XK_Tab, switch_to_previous_workspace, {}}
+    {MOD1, XK_Tab, switch_to_previous_workspace, {}},
+
+    {MODA, XK_q, kill_focused_window, {}},
+    {MOD2, XK_Tab, switch_to_previous_window, {}}
 };

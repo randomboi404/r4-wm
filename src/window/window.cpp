@@ -44,3 +44,7 @@ void Window::show(xcb_connection_t *conn) {
 void Window::hide(xcb_connection_t *conn) {
     xcb_unmap_window(conn, id);
 }
+
+void Window::die(xcb_connection_t* conn) {
+    xcb_kill_client(conn, id);
+}

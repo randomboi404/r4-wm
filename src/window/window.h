@@ -17,4 +17,5 @@ struct Window {
     void grab_focus(xcb_connection_t* conn);
     void show(xcb_connection_t* conn);
     void hide(xcb_connection_t* conn);
+    void die(xcb_connection_t* conn);
 };

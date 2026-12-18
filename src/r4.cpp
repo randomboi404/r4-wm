@@ -17,6 +17,10 @@ void WM::switch_workspace(const size_t workspaceId) {
 
     workspaces[previous_workspace].hide(conn);
     workspaces[current_workspace].show(conn, screen_w, screen_h);
+
+    if (workspaces[current_workspace].windows.empty()) {
+        xcb_set_input_focus(conn, XCB_INPUT_FOCUS_POINTER_ROOT, screen->root, XCB_CURRENT_TIME);
+    }
 }
 
 void WM::switch_to_previous_workspace() {
@@ -25,6 +29,10 @@ void WM::switch_to_previous_workspace() {
 
     workspaces[previous_workspace].hide(conn);
     workspaces[current_workspace].show(conn, screen_w, screen_h);
+
+    if (workspaces[current_workspace].windows.empty()) {
+        xcb_set_input_focus(conn, XCB_INPUT_FOCUS_POINTER_ROOT, screen->root, XCB_CURRENT_TIME);
+    }
 }
 
 int16_t WM::find_workspace_by_window(const xcb_window_t window_id) {
@@ -59,7 +67,7 @@ void WM::handle_map_request(xcb_generic_event_t *event) {
         if (window_idx >= workspace.windows.size()) return;
 
         workspace.windows[window_idx].show(conn);
-        workspace.windows[window_idx].grab_focus(conn);
+        workspace.set_focus(conn, workspace.windows[window_idx].id);
 
         return;
     }
@@ -72,8 +80,7 @@ void WM::handle_map_request(xcb_generic_event_t *event) {
 
     window.init(conn);
 
-    workspaces[current_workspace].add_window(window);
-    workspaces[current_workspace].tile_windows(conn, screen_w, screen_h);
+    workspaces[current_workspace].add_window_and_tile(conn, window, screen_w, screen_h);
 }
 
 void WM::handle_destroy_notify(xcb_generic_event_t *event) {
@@ -107,12 +114,12 @@ void WM::handle_unmap_notify(xcb_generic_event_t *event) {
 
 void WM::handle_enter_notify(xcb_generic_event_t *event) {
     const auto* ev = reinterpret_cast<xcb_enter_notify_event_t*>(event);
-    xcb_set_input_focus(conn, XCB_INPUT_FOCUS_POINTER_ROOT, ev->event, ev->time);
+    workspaces[current_workspace].set_focus(conn, ev->event);
 }
 
 void WM::handle_motion_notify(xcb_generic_event_t *event) {
     const auto* ev = reinterpret_cast<xcb_motion_notify_event_t*>(event);
-    xcb_set_input_focus(conn, XCB_INPUT_FOCUS_POINTER_ROOT, ev->event, ev->time);
+    workspaces[current_workspace].set_focus(conn, ev->event);
 }
 
 void WM::handle_key_press(xcb_generic_event_t *event) {

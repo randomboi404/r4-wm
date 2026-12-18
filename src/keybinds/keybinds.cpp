@@ -36,3 +36,15 @@ void switch_workspace(WM& wm, const CallbackFnArg args) {
 void switch_to_previous_workspace(WM& wm, CallbackFnArg _) {
     wm.switch_to_previous_workspace();
 }
+
+void kill_focused_window(WM& wm, CallbackFnArg _) {
+    const size_t current_workspace = wm.current_workspace;
+    Workspace& workspace = wm.workspaces[current_workspace];
+    workspace.kill_focused_window(wm.conn, wm.screen_w, wm.screen_h);
+}
+
+void switch_to_previous_window(WM& wm, CallbackFnArg _) {
+    const size_t current_workspace = wm.current_workspace;
+    Workspace& workspace = wm.workspaces[current_workspace];
+    workspace.switch_to_previous_window(wm.conn);
+}
